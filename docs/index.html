@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Steem proxy tutorial: run an RPC endpoint on Cloudflare</title>
+    <meta
+      name="description"
+      content="Run a Steem RPC endpoint on Cloudflare Workers or Snippets. It checks that a Steem node is up, then forwards the JSON-RPC request to it."
+    />
+    <meta
+      name="keywords"
+      content="Steem proxy, Steem RPC node, Steem API, Steem blockchain, JSON-RPC proxy, reverse proxy, Cloudflare Workers, Cloudflare Snippets, Wrangler, serverless, health check, failover"
+    />
+    <link rel="canonical" href="https://doctorlai.github.io/steem-proxy-cloudflare/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Steem proxy tutorial: run an RPC endpoint on Cloudflare" />
+    <meta
+      property="og:description"
+      content="Run a Steem RPC endpoint on Cloudflare Workers or Snippets. It checks that a Steem node is up, then forwards the JSON-RPC request to it."
+    />
+    <meta property="og:url" content="https://doctorlai.github.io/steem-proxy-cloudflare/" />
+    <meta name="twitter:card" content="summary" />
+    <script async src="https://doctorlai.github.io/ga.js"></script>
+    <!-- ADSENSE -->
+    <style>
+      :root {
+        color-scheme: light dark;
+        --surface: #f6f8fa;
+        --border: #d0d7de;
+        --link: #0645ad;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --surface: #252932;
+          --border: #4b515d;
+          --link: #ffde59;
+        }
+      }
+
+      body {
+        font:
+          1rem / 1.65 system-ui,
+          sans-serif;
+        margin: 2rem auto;
+        max-width: 48rem;
+        overflow-wrap: break-word;
+        padding: 0 1rem;
+      }
+
+      h1,
+      h2,
+      h3 {
+        line-height: 1.2;
+      }
+
+      h2 {
+        margin-top: 2.5rem;
+      }
+
+      a,
+      a:visited {
+        color: var(--link);
+      }
+
+      pre {
+        background: var(--surface);
+        border-radius: 0.35rem;
+        font-size: 0.875rem;
+        overflow-x: auto;
+        padding: 0.75rem 1rem;
+      }
+
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+
+      th,
+      td {
+        border: 1px solid var(--border);
+        padding: 0.4rem 0.75rem;
+        text-align: left;
+      }
+
+      dt {
+        margin-top: 1rem;
+      }
+
+      footer {
+        border-top: 1px solid var(--border);
+        margin-top: 2.5rem;
+        padding-top: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Steem proxy tutorial</h1>
+      <p>
+        Steem apps read and write the blockchain through RPC nodes, and any node can go down. This
+        proxy gives your app one address on Cloudflare. For each request, it picks a node at random,
+        checks that the node is up, and forwards the request to it. If the check fails, it tries the
+        next node. In this tutorial you run the proxy on your machine, send it a request, choose its
+        nodes, and deploy it as a Cloudflare Worker or Snippet.
+      </p>
+      <p>
+        <a href="https://github.com/DoctorLai/steem-proxy-cloudflare">Source code</a>
+        ·
+        <a href="https://github.com/DoctorLai/steem-proxy-cloudflare/blob/main/docs/API.md"
+          >API reference</a
+        >
+        ·
+        <a href="https://api2.steemyy.com">Public instance</a>
+      </p>
+    </header>
+    <main>
+      <h2>What you need</h2>
+      <ul>
+        <li>Node.js 22 or newer.</li>
+        <li>curl, to send test requests.</li>
+        <li>A Cloudflare account, to deploy the proxy.</li>
+      </ul>
+
+      <h2>1. Start the proxy</h2>
+      <pre><code>git clone https://github.com/DoctorLai/steem-proxy-cloudflare.git
+cd steem-proxy-cloudflare
+npm ci
+npm run dev</code></pre>
+      <p>
+        Wrangler, the Cloudflare command-line tool, runs the proxy on your machine and prints its
+        address, normally <code>http://localhost:8787</code>. The proxy forwards requests to real
+        Steem nodes.
+      </p>
+
+      <h2>2. Send a request</h2>
+      <p>
+        Steem nodes accept JSON-RPC requests over HTTP POST. In another terminal, ask for the
+        hardfork version of the blockchain:
+      </p>
+      <pre><code>curl -s http://localhost:8787 -d '{
+  "jsonrpc": "2.0", "id": 1,
+  "method": "condenser_api.get_hardfork_version", "params": []
+}'</code></pre>
+      <p>The response includes these fields:</p>
+      <pre><code>"result": "0.23.0",
+"__server__": "https://api.justyy.com",
+"__version__": "0.23.1"</code></pre>
+      <p>
+        <code>result</code> is the node's answer. The proxy added <code>__server__</code>, the node
+        that answered, and <code>__version__</code>, the Steem version that the node runs. The
+        <a href="https://github.com/DoctorLai/steem-proxy-cloudflare/blob/main/docs/API.md"
+          >API reference</a
+        >
+        lists the other fields.
+      </p>
+      <p>
+        You can send the same request to <code>https://api2.steemyy.com</code>, a public instance of
+        the proxy. It has no uptime guarantee.
+      </p>
+
+      <h2>3. Use it in your app</h2>
+      <p>
+        Replace the address of the RPC node in your app with the address of the proxy. For example,
+        with <a href="https://github.com/steemit/steem-js">steem-js</a>:
+      </p>
+      <pre><code>steem.api.setOptions({ url: "http://localhost:8787" });</code></pre>
+      <p>The proxy sends CORS headers, so web pages on any domain can call it.</p>
+
+      <h2>4. Choose the nodes</h2>
+      <p>
+        To add a node, edit <code>src/index.js</code> in two places. First, add the node to
+        <code>NODES</code>:
+      </p>
+      <pre><code>NODES: ["https://api.justyy.com", "https://api.steemit.com", "https://api.moecki.online"],</code></pre>
+      <p>Then give it an entry in <code>DOWNSTREAM_HEADERS</code>:</p>
+      <pre><code>"https://api.moecki.online": {},</code></pre>
+      <p>
+        An entry holds the headers that the proxy sends to that node only, such as a secret key from
+        the operator of the node. It can be empty, but it must exist: without one, requests that
+        pick the node fail. The <code>X-Edge-Key</code> values in the repository are placeholders.
+        Do not commit real keys.
+      </p>
+      <p>
+        A node passes the check if it answers within 5 seconds and runs Steem 0.23.0 or newer. To
+        change these limits, edit <code>FETCH_TIMEOUT_MS</code> and <code>MIN_VERSION</code>. Add
+        only nodes that you trust, because they see the requests that the proxy forwards to them.
+      </p>
+
+      <h2>5. Deploy it</h2>
+      <p>The same <code>src/index.js</code> runs as a Worker or as a Snippet:</p>
+      <table>
+        <thead>
+          <tr>
+            <td></td>
+            <th scope="col">Worker</th>
+            <th scope="col">Snippet</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Cloudflare plan</th>
+            <td>Free or higher</td>
+            <td>Pro or higher</td>
+          </tr>
+          <tr>
+            <th scope="row">Address</th>
+            <td><code>workers.dev</code> or your domain</td>
+            <td>Your domain</td>
+          </tr>
+          <tr>
+            <th scope="row">Nodes it can check for each request</th>
+            <td>All of them</td>
+            <td>1 on Pro, 2 on Business, 4 on Enterprise</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        The last row decides whether the proxy can switch nodes. Cloudflare
+        <a href="https://developers.cloudflare.com/rules/snippets/#availability"
+          >limits a Snippet</a
+        >
+        to 2 outgoing requests on Pro, 3 on Business, and 5 on Enterprise. The proxy uses one for
+        each check and one to forward the request. On Pro, a request fails if the first node fails
+        its check.
+      </p>
+
+      <h3>As a Worker</h3>
+      <pre><code>npx wrangler login
+npm run deploy</code></pre>
+      <p>
+        The first command signs you in to Cloudflare in your browser. The second prints the address
+        of your Worker, such as <code>https://steem-proxy.your-subdomain.workers.dev</code>. Send it
+        the request from step 2 to test it. To use your own domain, add a
+        <a href="https://developers.cloudflare.com/workers/configuration/routing/custom-domains/"
+          >custom domain</a
+        >
+        to the Worker.
+      </p>
+      <p>
+        Anyone who has the address can send requests through your Worker, and they count toward its
+        limit. The Free plan allows
+        <a href="https://developers.cloudflare.com/workers/platform/limits/#daily-requests"
+          >100,000 requests a day</a
+        >.
+      </p>
+
+      <h3>As a Snippet</h3>
+      <p>
+        These steps use <code>rpc.example.com</code>. Replace it with a hostname on your domain. The
+        <a href="https://github.com/DoctorLai/steem-proxy-cloudflare#cloudflare-snippet">README</a>
+        has screenshots.
+      </p>
+      <ol>
+        <li>
+          In the DNS settings of your domain, add a proxied <code>A</code> record named
+          <code>rpc</code> with the address <code>192.0.2.1</code>. The address is a placeholder,
+          because the Snippet answers every request itself.
+        </li>
+        <li>Create a Snippet and paste the contents of <code>src/index.js</code> into it.</li>
+        <li>
+          Set the Snippet rule to <code>(http.host eq "rpc.example.com")</code>, then deploy the
+          Snippet.
+        </li>
+        <li>
+          Add a WAF custom rule with the same expression and the action Skip. Select all remaining
+          custom rules, all managed rules, and all Super Bot Fight Mode rules, and place the rule
+          first. Otherwise, Cloudflare may answer your app with a challenge that only a browser can
+          pass.
+        </li>
+      </ol>
+      <p>Send the request from step 2 to <code>https://rpc.example.com</code> to test it.</p>
+
+      <h2>Troubleshooting</h2>
+      <dl>
+        <dt>HTTP 502 with <code>UPSTREAM_UNAVAILABLE</code></dt>
+        <dd>
+          No node passed the check, or the chosen node did not answer the forwarded request. The
+          <code>message</code> field of the response has the last error.
+        </dd>
+        <dt><code>No security headers defined for</code> a node</dt>
+        <dd>
+          The node is in <code>NODES</code> but has no entry in <code>DOWNSTREAM_HEADERS</code>. See
+          step 4.
+        </dd>
+        <dt>HTTP 403 with a page that says <code>Just a moment...</code></dt>
+        <dd>
+          Cloudflare challenged the request before the Snippet ran. Check that the Skip rule matches
+          your host and is the first custom rule.
+        </dd>
+      </dl>
+    </main>
+    <footer>
+      <p>
+        This page uses Google Analytics and may show Google AdSense ads. Both use cookies. The proxy
+        itself has neither.
+        <a
+          href="https://github.com/DoctorLai/steem-proxy-cloudflare/blob/main/PRIVACY.md#tutorial-site"
+          >Privacy policy</a
+        >
+        ·
+        <a href="https://adssettings.google.com/">Opt out of personalized ads</a>
+      </p>
+      <p>
+        <a href="https://github.com/DoctorLai/steem-proxy-cloudflare/blob/main/SUPPORT.md"
+          >Get help</a
+        >
+        ·
+        <a href="https://doctorlai.github.io/steem-load-balancer/"
+          >Run a proxy on your own server</a
+        >
+        ·
+        <a href="https://doctorlai.github.io/awesome-steem/">More Steem tools</a>
+      </p>
+    </footer>
+  </body>
+</html>

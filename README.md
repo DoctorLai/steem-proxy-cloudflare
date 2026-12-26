@@ -1,25 +1,32 @@
 # Steem Proxy for Cloudflare
 
 [![CI](https://github.com/DoctorLai/steem-proxy-cloudflare/actions/workflows/ci.yaml/badge.svg)](https://github.com/DoctorLai/steem-proxy-cloudflare/actions/workflows/ci.yaml)
-[![Last commit](https://img.shields.io/github/last-commit/DoctorLai/steem-proxy-cloudflare)](https://github.com/DoctorLai/steem-proxy-cloudflare/commits/main)
 [![License](https://img.shields.io/github/license/DoctorLai/steem-proxy-cloudflare)](LICENSE)
-[![GitHub stars](https://img.shields.io/github/stars/DoctorLai/steem-proxy-cloudflare)](https://github.com/DoctorLai/steem-proxy-cloudflare/stargazers)
 [![Code style: Prettier](https://img.shields.io/badge/code_style-prettier-F7B93E?logo=prettier)](https://prettier.io/)
-[![Commit activity](https://img.shields.io/github/commit-activity/m/DoctorLai/steem-proxy-cloudflare)](https://github.com/DoctorLai/steem-proxy-cloudflare/graphs/commit-activity)
-[![Watchers](https://img.shields.io/github/watchers/DoctorLai/steem-proxy-cloudflare)](https://github.com/DoctorLai/steem-proxy-cloudflare/watchers)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
+[![Node.js 22](https://img.shields.io/badge/Node.js-22-5FA04E?logo=nodedotjs&logoColor=white)](.nvmrc)
+
+<details>
+<summary>Repository activity and languages</summary>
+
 [![JavaScript percentage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FDoctorLai%2Fsteem-proxy-cloudflare%2Fbadges%2Fjavascript.json)](.github/workflows/update-badges.yaml)
-[![Repository size](https://img.shields.io/github/repo-size/DoctorLai/steem-proxy-cloudflare)](https://github.com/DoctorLai/steem-proxy-cloudflare)
 [![Top language](https://img.shields.io/github/languages/top/DoctorLai/steem-proxy-cloudflare)](https://github.com/DoctorLai/steem-proxy-cloudflare)
-[![Open pull requests](https://img.shields.io/github/issues-pr/DoctorLai/steem-proxy-cloudflare)](https://github.com/DoctorLai/steem-proxy-cloudflare/pulls)
+[![Repository size](https://img.shields.io/github/repo-size/DoctorLai/steem-proxy-cloudflare)](https://github.com/DoctorLai/steem-proxy-cloudflare)
+[![Last commit](https://img.shields.io/github/last-commit/DoctorLai/steem-proxy-cloudflare)](https://github.com/DoctorLai/steem-proxy-cloudflare/commits/main)
+[![Commit activity](https://img.shields.io/github/commit-activity/m/DoctorLai/steem-proxy-cloudflare)](https://github.com/DoctorLai/steem-proxy-cloudflare/graphs/commit-activity)
+[![GitHub stars](https://img.shields.io/github/stars/DoctorLai/steem-proxy-cloudflare)](https://github.com/DoctorLai/steem-proxy-cloudflare)
+[![Watchers](https://img.shields.io/github/watchers/DoctorLai/steem-proxy-cloudflare)](https://github.com/DoctorLai/steem-proxy-cloudflare)
 [![Forks](https://img.shields.io/github/forks/DoctorLai/steem-proxy-cloudflare)](https://github.com/DoctorLai/steem-proxy-cloudflare/forks)
 [![Open issues](https://img.shields.io/github/issues/DoctorLai/steem-proxy-cloudflare)](https://github.com/DoctorLai/steem-proxy-cloudflare/issues)
-[![Node.js 22](https://img.shields.io/badge/Node.js-22-5FA04E?logo=nodedotjs&logoColor=white)](.nvmrc)
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/DoctorLai/steem-proxy-cloudflare)
+[![Open pull requests](https://img.shields.io/github/issues-pr/DoctorLai/steem-proxy-cloudflare)](https://github.com/DoctorLai/steem-proxy-cloudflare/pulls)
+
+</details>
 
 A stateless Cloudflare Worker and Snippet-compatible proxy that selects a healthy Steem RPC node
 before forwarding each JSON-RPC request. A public instance is available at
 [api2.steemyy.com](https://api2.steemyy.com).
+
+Follow the [tutorial](https://doctorlai.github.io/steem-proxy-cloudflare/) to set it up step by step.
 
 ## Features
 
@@ -33,8 +40,10 @@ before forwarding each JSON-RPC request. A public instance is available at
 ## Cloudflare Plan Requirements
 
 The Snippet deployment requires a Cloudflare Pro plan or higher because it needs at least two
-subrequests: one node version check and one forwarded request. Worker deployments use the limits of
-their configured Workers plan.
+subrequests: one node version check and one forwarded request. Failing over to another node takes a
+third. Cloudflare [limits a Snippet](https://developers.cloudflare.com/rules/snippets/#availability)
+to two subrequests on Pro, three on Business, and five on Enterprise, so a Snippet cannot fail over
+on Pro. Worker deployments use the limits of their configured Workers plan.
 
 ## Quick Start
 
@@ -69,6 +78,7 @@ See the [API reference](docs/API.md) for response metadata and error behavior.
 | `npm run format`     | Check repository formatting with Prettier.           |
 | `npm run format:fix` | Format supported repository files.                   |
 | `npm run build`      | Create a Wrangler dry-run bundle in `dist/`.         |
+| `npm run build:site` | Build the tutorial site in `dist/site/`.             |
 | `npm run check`      | Run formatting, linting, coverage, and build checks. |
 | `npm run deploy`     | Deploy the Worker using Wrangler.                    |
 
@@ -86,6 +96,10 @@ Runtime settings live in [`CONFIG`](src/index.js):
 | Upstream timeout    | 5 seconds                                     |
 | Proxy version       | Date string exposed as `X-Serverless-Version` |
 
+Every candidate node also needs an entry in `DOWNSTREAM_HEADERS`, in the same file. The entry sets
+the headers sent only to that node, such as an access key, and can be empty (`{}`). The committed
+`X-Edge-Key` values are placeholders; do not commit real keys.
+
 Test configuration changes locally before deploying them. Adding an upstream gives that operator
 access to forwarded RPC payloads.
 
@@ -100,8 +114,6 @@ npx wrangler login
 npm run build
 npm run deploy
 ```
-
-This repository does not publish a static site or deploy GitHub Pages.
 
 ### Cloudflare Snippet
 
@@ -120,8 +132,15 @@ for the public instance configuration.
 
 <img width="570" height="438" alt="Cloudflare Snippet rule" src="https://github.com/user-attachments/assets/21d2d210-a2c3-4896-b4a5-907a38e839c3" />
 
+### Tutorial Site
+
+On pushes to `main`, CI publishes the tutorial in [`docs/index.html`](docs/index.html) to GitHub
+Pages. To turn Google AdSense on or off, or to change its client ID, edit
+[`docs/site.json`](docs/site.json).
+
 ## Documentation
 
+- [Tutorial](https://doctorlai.github.io/steem-proxy-cloudflare/)
 - [API reference](docs/API.md)
 - [Changelog](CHANGELOG.md)
 - [Contributing guide](CONTRIBUTING.md)
@@ -129,6 +148,7 @@ for the public instance configuration.
 - [Privacy notice](PRIVACY.md)
 - [Support guide](SUPPORT.md)
 - [Code of Conduct](CODE_OF_CONDUCT.md)
+- [AI-generated documentation by DeepWiki](https://deepwiki.com/DoctorLai/steem-proxy-cloudflare)
 
 ## Sibling Projects
 
