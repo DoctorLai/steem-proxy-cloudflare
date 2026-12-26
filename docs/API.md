@@ -37,5 +37,6 @@ The Worker preserves JSON arrays and primitive values without adding body fields
 responses as private. If the upstream response is not JSON, the Worker returns a JSON error wrapper
 containing at most the first 200 characters of that response.
 
-Malformed client JSON returns HTTP `400` with code `INVALID_JSON`. When every candidate fails, the
-Worker returns HTTP `502` with code `UPSTREAM_UNAVAILABLE`.
+Malformed client JSON returns HTTP `400` with code `INVALID_JSON`. When every candidate fails its
+check, or the selected node does not answer the forwarded request, the Worker returns HTTP `502`
+with code `UPSTREAM_UNAVAILABLE`.

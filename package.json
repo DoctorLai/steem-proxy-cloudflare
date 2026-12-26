@@ -1,21 +1,22 @@
 {
   "name": "steem-proxy-cloudflare",
-  "version": "2026.8.10",
+  "version": "2026.12.26",
   "private": true,
   "type": "module",
-  "description": "Serverless Cloudflare Worker proxy that selects the healthiest Steem RPC node automatically.",
+  "description": "Serverless Cloudflare Worker proxy that selects a healthy Steem RPC node automatically.",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "build": "wrangler deploy --dry-run --outdir dist",
+    "build:site": "node scripts/build-site.js",
     "check": "npm run format && npm run lint && npm run coverage && npm run build",
     "coverage": "vitest --run --coverage",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "test": "vitest --run",
     "test:watch": "vitest",
-    "lint": "eslint src tests *.config.js",
+    "lint": "eslint src tests scripts *.config.js",
     "lint:fix": "npm run lint -- --fix",
     "format": "prettier --check .",
     "format:fix": "prettier --write ."
