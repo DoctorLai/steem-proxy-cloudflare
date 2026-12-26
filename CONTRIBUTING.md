@@ -27,7 +27,7 @@ git switch -c fix/short-description
   intentionally breaking.
 - Add tests for success, failure, timeout, or parsing paths affected by the change.
 - Do not include credentials, `.dev.vars`, private RPC payloads, generated coverage, or `dist/`.
-- Update `README.md`, `docs/API.md`, and `CHANGELOG.md` when behavior or deployment changes.
+- Update `README.md`, `docs/`, and `CHANGELOG.md` when behavior or deployment changes.
 - Use `npm run format:fix` and `npm run lint:fix` only for files relevant to your change.
 
 Run the complete local gate before committing:

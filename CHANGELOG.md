@@ -5,6 +5,17 @@ All notable changes to this project are documented here. The project uses date-b
 
 ## Unreleased
 
+## 2026.12.26 - 2026-12-26
+
+### Added
+
+- Tutorial site in `docs/`, published to GitHub Pages by CI. `docs/site.json` turns AdSense on or
+  off.
+
+### Fixed
+
+- Sent the configured node headers, such as `X-Edge-Key`, with RPC health checks.
+
 ## 2026.8.10 - 2026-08-10
 
 ### Added
