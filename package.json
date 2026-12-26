@@ -1,6 +1,6 @@
 {
   "name": "steem-proxy-cloudflare",
-  "version": "2026.8.10",
+  "version": "2026.12.26",
   "private": true,
   "type": "module",
   "description": "Serverless Cloudflare Worker proxy that selects the healthiest Steem RPC node automatically.",

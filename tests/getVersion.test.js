@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { getVersion, safeGetVersion } from "../src/index.js";
+import { DOWNSTREAM_HEADERS, getVersion, safeGetVersion } from "../src/index.js";
 
 describe("getVersion() and safeGetVersion()", () => {
   let mockFetch;
@@ -21,6 +21,18 @@ describe("getVersion() and safeGetVersion()", () => {
 
     const version = await getVersion("https://example.com", mockFetch);
     expect(version).toEqual({ server: "https://example.com", version: "1.2.3" });
+  });
+
+  it("sends the configured headers of the node", async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ result: { blockchain_version: "1.2.3" } }),
+    });
+    const [server, headers] = Object.entries(DOWNSTREAM_HEADERS)[0];
+
+    await getVersion(server, mockFetch);
+
+    expect(mockFetch.mock.calls[0][1].headers).toMatchObject(headers);
   });
 
   it("throws if fetch returns non-ok status", async () => {

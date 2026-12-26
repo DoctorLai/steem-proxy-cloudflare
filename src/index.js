@@ -3,7 +3,7 @@ export const CONFIG = {
   USER_AGENT:
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
   MIN_VERSION: "0.23.0",
-  SERVERLESS_VERSION: "2026-08-10",
+  SERVERLESS_VERSION: "2026-12-26",
   NODES: ["https://api.justyy.com", "https://api.steemit.com"],
   FETCH_TIMEOUT_MS: 5000,
 };
@@ -89,6 +89,7 @@ export async function getVersion(server, _fetchWithTimeout, signal) {
     headers: {
       "Content-Type": "application/json",
       "User-Agent": CONFIG.USER_AGENT,
+      ...DOWNSTREAM_HEADERS[server],
     },
     body: JSON.stringify({
       id: 0,
